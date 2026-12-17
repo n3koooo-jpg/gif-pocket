@@ -1,0 +1,43 @@
+services:
+  cobalt:
+    image: ghcr.io/imputnet/cobalt:11
+    container_name: gif-pocket-cobalt
+    init: true
+    read_only: true
+    restart: unless-stopped
+    environment:
+      API_URL: "https://api.${DOMAIN}/"
+    expose: ["9000"]
+    networks: [appnet]
+
+  app:
+    build: .
+    container_name: gif-pocket-app
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      COBALT_API_URL: "http://cobalt:9000/"
+      COBALT_API_KEY: "${COBALT_API_KEY:-}"
+    expose: ["3000"]
+    depends_on: [cobalt]
+    networks: [appnet]
+
+  caddy:
+    image: caddy:2
+    container_name: gif-pocket-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${DOMAIN}"
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app, cobalt]
+    networks: [appnet]
+
+networks:
+  appnet:
+volumes:
+  caddy_data:
+  caddy_config:
