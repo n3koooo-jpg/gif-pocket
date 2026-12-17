@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7f4"><title>gif pocket</title>
+<style>
+:root{--bg:#f8f7f4;--paper:#fff;--ink:#262522;--muted:#898780;--line:#e9e7e1;--pink:#f2dfe3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:540px;margin:auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(42px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;margin:3px 0 46px}
+.logo{font-size:16px;font-weight:800;letter-spacing:-.5px}.mark{display:inline-grid;place-items:center;width:30px;height:30px;background:var(--pink);border-radius:10px;margin-right:8px}
+.pill{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:7px 10px;border-radius:99px;letter-spacing:1px}
+h1{font-size:clamp(31px,8vw,40px);line-height:1.13;letter-spacing:-1.7px;margin:0 0 12px}
+.lead{font-size:14px;line-height:1.8;color:var(--muted);margin:0 0 28px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:23px;padding:19px;box-shadow:0 9px 35px #29251a08}
+label{display:block;font-size:12px;font-weight:750;margin:0 0 10px}
+textarea{width:100%;height:91px;resize:vertical;border:1px solid var(--line);border-radius:14px;padding:14px;font:14px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;outline:none;background:#fdfdfc;color:var(--ink)}
+textarea:focus{border-color:#aaa}button{border:0;border-radius:14px;background:var(--ink);color:white;font-size:14px;font-weight:750;padding:16px;width:100%;margin-top:12px;cursor:pointer}
+button:disabled{opacity:.48}.help{font-size:11px;color:var(--muted);line-height:1.7;margin:12px 2px 0}
+.status{display:none;margin-top:14px;padding:12px 14px;border-radius:13px;background:#f3f1ec;font-size:13px;line-height:1.6}
+.results{display:none;margin-top:28px}.rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.rhead strong{font-size:16px}.count{font-size:12px;color:var(--muted)}
+.item{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px;margin:9px 0}
+.thumb{width:68px;height:68px;border-radius:11px;background:#f0eee9;object-fit:cover;flex-shrink:0}
+.info{min-width:0;flex:1}.info b{display:block;font-size:13px;margin-bottom:4px}.info small{font-size:11px;color:var(--muted)}
+.save{display:inline-block;text-decoration:none;background:#f4f2ee;color:var(--ink);font-size:12px;font-weight:750;border-radius:11px;padding:11px 12px;white-space:nowrap}
+.tip{font-size:11px;line-height:1.8;color:var(--muted);margin:14px 3px}footer{text-align:center;color:#aaa69e;font-size:10px;margin-top:43px}
+</style></head>
+<body><main>
+<header><div class="logo"><span class="mark">✳</span>gif pocket</div><div class="pill">X GIF SAVER</div></header>
+<h1>GIFを、まとめて<br>ポケットに。</h1>
+<p class="lead">Xの投稿リンクを貼るだけ。投稿に含まれるGIFをまとめて表示するよ。</p>
+<section class="panel">
+<label for="postUrl">Xの投稿URL</label>
+<textarea id="postUrl" placeholder="https://x.com/username/status/..." autocapitalize="off" autocomplete="url" spellcheck="false"></textarea>
+<button id="getBtn">GIFを読み込む　↗</button>
+<p class="help">公開投稿に対応 · GIF形式で保存 · 広告なし</p>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</section>
+<section class="results" id="results">
+<div class="rhead"><strong>見つかったGIF</strong><span class="count" id="count"></span></div>
+<div id="items"></div>
+<p class="tip">保存方法：GIFを保存 → Safariで開いたら共有ボタン →「画像を保存」。ファイルに保存された場合は、ファイルアプリから共有してね。</p>
+</section><footer>gif pocket · シンプルに、GIFだけ。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function say(t){$('status').style.display='block';$('status').textContent=t}
+function validX(s){try{const u=new URL(s);return ['x.com','www.x.com','twitter.com','www.twitter.com'].includes(u.hostname)&&/^\/[^/]+\/status\/\d+/.test(u.pathname)}catch{return false}}
+$('getBtn').addEventListener('click',async()=>{
+ const url=$('postUrl').value.trim();if(!validX(url)){say('Xの投稿URLを正しく入力してね。');return}
+ $('getBtn').disabled=true;$('getBtn').textContent='GIFを探しているよ…';$('results').style.display='none';
+ try{
+  const r=await fetch('/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'取得できませんでした。');
+  if(!d.items?.length)throw new Error('GIFが見つかりませんでした。');
+  const list=$('items');list.replaceChildren();
+  d.items.forEach((it,i)=>{
+   const row=document.createElement('article');row.className='item';
+   const img=document.createElement('img');img.className='thumb';img.alt='GIF '+(i+1);img.loading='lazy';img.src=it.thumb||it.url;
+   const info=document.createElement('div');info.className='info';
+   const b=document.createElement('b');b.textContent='GIF '+(i+1);
+   const sm=document.createElement('small');sm.textContent='GIF形式';info.append(b,sm);
+   const a=document.createElement('a');a.className='save';a.href=it.url;a.target='_blank';a.rel='noopener';a.download=it.filename||`gif-pocket-${i+1}.gif`;a.textContent='GIFを保存 ↗';
+   row.append(img,info,a);list.append(row);
+  });
+  $('count').textContent=d.items.length+'件';$('results').style.display='block';say(d.items.length+'個のGIFが見つかったよ！');
+ }catch(e){say(e.message)}finally{$('getBtn').disabled=false;$('getBtn').textContent='GIFを読み込む　↗'}
+});
+</script></body></html>
