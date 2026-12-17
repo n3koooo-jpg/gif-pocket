@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const app = express();
+app.set('trust proxy', 1); // または true
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const cobaltUrl = (process.env.COBALT_API_URL || "http://cobalt:9000/").replace(/\/?$/, "/");
