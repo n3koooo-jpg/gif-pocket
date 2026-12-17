@@ -56,6 +56,7 @@ app.post("/api/extract", async (req, res) => {
     }
     return res.status(422).json({ error: "予期しない応答でした。時間をおいてお試しください。" });
   } catch (e) {
+    console.error("[cobalt]", e?.name, e?.cause?.code || e?.code || "NO_CODE"); 
     return res.status(502).json({ error: e?.name === "TimeoutError" ? "取得がタイムアウトしました。" : "取得サーバーに接続できません。設定を確認してください。" });
   }
 });
